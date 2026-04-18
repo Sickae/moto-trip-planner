@@ -1,0 +1,72 @@
+# ── Dependencies ──────────────────────────────────────────────────────────────
+node_modules/
+.pnp
+.pnp.js
+.yarn/
+
+# ── Build outputs ─────────────────────────────────────────────────────────────
+.next/
+dist/
+build/
+out/
+.turbo/
+*.tsbuildinfo
+
+# ── Environment & secrets ─────────────────────────────────────────────────────
+.env
+.env.local
+.env.*.local
+docker/.env
+docker/.env.*
+!docker/.env.example
+
+# ── Logs ──────────────────────────────────────────────────────────────────────
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+
+# ── OS ────────────────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# ── IDE ───────────────────────────────────────────────────────────────────────
+.vscode/
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# ── Testing & coverage ────────────────────────────────────────────────────────
+coverage/
+.nyc_output/
+
+# ── Docker volumes & local data ───────────────────────────────────────────────
+docker/data/
+docker/postgres-data/
+docker/redis-data/
+
+# ── Valhalla tiles (large binary OSM data — built locally, not committed) ─────
+docker/valhalla-tiles/*.pbf
+docker/valhalla-tiles/*.bin
+docker/valhalla-tiles/tiles/
+docker/valhalla-tiles/valhalla.json
+
+# ── Uploads & user-generated files ────────────────────────────────────────────
+uploads/
+*.gpx.tmp
+
+# ── pnpm ──────────────────────────────────────────────────────────────────────
+# Lock file IS committed (reproducible installs)
+# pnpm-lock.yaml — keep this tracked
+
+# ── Misc ──────────────────────────────────────────────────────────────────────
+*.local
+.cache/

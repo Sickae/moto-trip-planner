@@ -1,0 +1,17 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "module": "CommonJS",
+    "moduleResolution": "Node",
+    "target": "ES2021",
+    "emitDecoratorMetadata": true,
+    "experimentalDecorators": true,
+    "outDir": "dist",
+    "rootDir": "src",
+    "paths": {
+      "@moto/types": ["../../packages/types/src"],
+      "@moto/utils": ["../../packages/utils/src"]
+    }
+  },
+  "include": ["src"]
+}

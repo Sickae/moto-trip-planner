@@ -1,0 +1,109 @@
+import { XMLParser, XMLBuilder } from 'fast-xml-parser';
+
+interface GpxParseResult {
+  name?: string;
+  coordinates: [number, number, number][];
+}
+
+/**
+ * Parse a GPX XML string and extract track points with elevation.
+ * Supports GPX 1.1 format with <trk>/<trkseg>/<trkpt> structure.
+ */
+export function parseGpx(xml: string): GpxParseResult {
+  const parser = new XMLParser({
+    ignoreAttributes: false,
+    attributeNamePrefix: '@_',
+    isArray: (tagName: string) => {
+      return ['trk', 'trkseg', 'trkpt'].includes(tagName);
+    },
+  });
+
+  const parsed = parser.parse(xml) as Record<string, unknown>;
+  const gpx = parsed['gpx'] as Record<string, unknown> | undefined;
+
+  if (!gpx) {
+    throw new Error('Invalid GPX: missing <gpx> root element');
+  }
+
+  const tracks = gpx['trk'] as Array<Record<string, unknown>> | undefined;
+  if (!tracks || tracks.length === 0) {
+    throw new Error('Invalid GPX: no <trk> elements found');
+  }
+
+  const firstTrack = tracks[0];
+  if (!firstTrack) {
+    throw new Error('Invalid GPX: empty track');
+  }
+  const name = firstTrack['name'] as string | undefined;
+
+  const segments = firstTrack['trkseg'] as Array<Record<string, unknown>> | undefined;
+  if (!segments || segments.length === 0) {
+    throw new Error('Invalid GPX: no <trkseg> elements found');
+  }
+
+  const coordinates: [number, number, number][] = [];
+
+  for (const segment of segments) {
+    const points = segment['trkpt'] as Array<Record<string, unknown>> | undefined;
+    if (!points) continue;
+
+    for (const point of points) {
+      const lat = parseFloat(point['@_lat'] as string);
+      const lon = parseFloat(point['@_lon'] as string);
+      const ele = point['ele'] !== undefined ? parseFloat(point['ele'] as string) : 0;
+
+      if (Number.isNaN(lat) || Number.isNaN(lon)) {
+        continue;
+      }
+
+      coordinates.push([lon, lat, Number.isNaN(ele) ? 0 : ele]);
+    }
+  }
+
+  return { name, coordinates };
+}
+
+/**
+ * Build a GPX 1.1 XML string from a track name and coordinates.
+ * Each coordinate is [longitude, latitude, elevation].
+ */
+export function buildGpx(name: string, coordinates: [number, number, number][]): string {
+  const trkpts = coordinates.map(([lon, lat, ele]) => ({
+    '@_lat': lat.toFixed(6),
+    '@_lon': lon.toFixed(6),
+    ele: ele.toFixed(1),
+  }));
+
+  const gpxObject = {
+    '?xml': { '@_version': '1.0', '@_encoding': 'UTF-8' },
+    gpx: {
+      '@_xmlns': 'http://www.topografix.com/GPX/1/1',
+      '@_version': '1.1',
+      '@_creator': 'Moto Trip Planner',
+      '@_xmlns:xsi': 'http://www.w3.org/2001/XMLSchema-instance',
+      '@_xsi:schemaLocation':
+        'http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd',
+      metadata: {
+        name,
+        time: new Date().toISOString(),
+      },
+      trk: {
+        name,
+        trkseg: {
+          trkpt: trkpts,
+        },
+      },
+    },
+  };
+
+  const builder = new XMLBuilder({
+    ignoreAttributes: false,
+    attributeNamePrefix: '@_',
+    format: true,
+    indentBy: '  ',
+    processEntities: true,
+    suppressEmptyNode: false,
+  });
+
+  return builder.build(gpxObject) as string;
+}
