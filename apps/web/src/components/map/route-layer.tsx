@@ -8,42 +8,68 @@ import { useRouteStore } from '@/store/route.store';
 const SOURCE_ID = 'moto-route';
 const LAYER_ID = 'moto-route-line';
 
+const EMPTY_GEOJSON: GeoJSON.FeatureCollection = {
+  type: 'FeatureCollection',
+  features: [],
+};
+
 export function RouteLayer() {
   const { map } = useMapStore();
   const { activeRoute } = useRouteStore();
 
+  // Set up the source and layer once when the map loads, then keep them alive.
   useEffect(() => {
     if (!map) return;
 
-    const updateRoute = () => {
-      // Remove existing source/layer
+    const setup = () => {
+      if (!map.getSource(SOURCE_ID)) {
+        map.addSource(SOURCE_ID, { type: 'geojson', data: EMPTY_GEOJSON });
+      }
+      if (!map.getLayer(LAYER_ID)) {
+        map.addLayer({
+          id: LAYER_ID,
+          type: 'line',
+          source: SOURCE_ID,
+          layout: { 'line-join': 'round', 'line-cap': 'round' },
+          paint: {
+            'line-color': '#f97316',
+            'line-width': 4,
+            'line-opacity': 0.9,
+          },
+        });
+      }
+    };
+
+    if (map.loaded()) {
+      setup();
+    } else {
+      map.on('load', setup);
+    }
+
+    return () => {
+      if (!map) return;
       if (map.getLayer(LAYER_ID)) map.removeLayer(LAYER_ID);
       if (map.getSource(SOURCE_ID)) map.removeSource(SOURCE_ID);
+    };
+  }, [map]);
 
-      if (!activeRoute) return;
+  // Update source data whenever activeRoute changes — no layer teardown needed.
+  useEffect(() => {
+    if (!map) return;
 
-      map.addSource(SOURCE_ID, {
-        type: 'geojson',
-        data: {
-          type: 'Feature',
-          properties: {},
-          geometry: activeRoute.geometry,
-        },
-      });
+    const update = () => {
+      const source = map.getSource(SOURCE_ID) as maplibregl.GeoJSONSource | undefined;
+      if (!source) return;
 
-      map.addLayer({
-        id: LAYER_ID,
-        type: 'line',
-        source: SOURCE_ID,
-        layout: {
-          'line-join': 'round',
-          'line-cap': 'round',
-        },
-        paint: {
-          'line-color': '#f97316',
-          'line-width': 4,
-          'line-opacity': 0.9,
-        },
+      if (!activeRoute) {
+        source.setData(EMPTY_GEOJSON);
+        return;
+      }
+
+      source.setData({
+        type: 'Feature',
+        properties: {},
+        geometry: activeRoute.geometry,
       });
 
       // Fit map to route bounds
@@ -62,15 +88,10 @@ export function RouteLayer() {
     };
 
     if (map.loaded()) {
-      updateRoute();
+      update();
     } else {
-      map.on('load', updateRoute);
+      map.on('load', update);
     }
-
-    return () => {
-      if (map.getLayer(LAYER_ID)) map.removeLayer(LAYER_ID);
-      if (map.getSource(SOURCE_ID)) map.removeSource(SOURCE_ID);
-    };
   }, [map, activeRoute]);
 
   return null;

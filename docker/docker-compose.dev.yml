@@ -44,8 +44,11 @@ services:
     volumes:
       - valhalla_data:/custom_files
     environment:
-      use_tiles_ignore_pbf: 'true'
+      # Download OSM tiles for your region on first run.
+      # Find PBF files at: https://download.geofabrik.de/
+      tile_urls: 'https://download.geofabrik.de/europe/hungary-latest.osm.pbf'
       build_elevation: 'false'
+      use_tiles_ignore_pbf: 'false'
 
 volumes:
   postgres_data:

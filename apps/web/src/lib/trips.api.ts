@@ -36,10 +36,25 @@ export function deleteTrip(token: string, id: string): Promise<void> {
   });
 }
 
+export interface AddWaypointDto {
+  longitude: number;
+  latitude: number;
+  label?: string;
+  notes?: string;
+  isSnapToRoad?: boolean;
+}
+
+export function clearWaypoints(token: string, tripId: string): Promise<void> {
+  return apiRequest<void>(`/api/trips/${tripId}/waypoints`, {
+    method: 'DELETE',
+    token,
+  });
+}
+
 export function addWaypoint(
   token: string,
   tripId: string,
-  dto: Omit<Waypoint, 'id' | 'tripId' | 'position'>,
+  dto: AddWaypointDto,
 ): Promise<Waypoint> {
   return apiRequest<Waypoint>(`/api/trips/${tripId}/waypoints`, {
     method: 'POST',

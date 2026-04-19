@@ -8,10 +8,7 @@
     "experimentalDecorators": true,
     "outDir": "dist",
     "rootDir": "src",
-    "paths": {
-      "@moto/types": ["../../packages/types/src"],
-      "@moto/utils": ["../../packages/utils/src"]
-    }
+    "types": ["jest", "node"]
   },
   "include": ["src"]
 }

@@ -8,14 +8,51 @@ import {
   MOTO_USE_HIGHWAYS,
   MOTO_USE_TOLLS,
   MOTO_USE_TRAILS,
+  VALHALLA_OFFROAD_COSTING,
+  OFFROAD_BICYCLE_TYPE,
+  OFFROAD_USE_ROADS,
+  OFFROAD_USE_HILLS,
+  OFFROAD_USE_FERRY,
 } from '../routing.constants';
 import type {
   RoutingRequest,
   RouteResult,
   RouteLeg,
   ValhallaRouteResponse,
-  ValhallaGeoJsonShape,
 } from '../routing.types';
+
+/** Decode a Valhalla precision-6 encoded polyline into [lon, lat] pairs. */
+function decodePolyline6(encoded: string): Array<[number, number]> {
+  const coords: Array<[number, number]> = [];
+  let index = 0;
+  let lat = 0;
+  let lng = 0;
+
+  while (index < encoded.length) {
+    let shift = 0;
+    let result = 0;
+    let byte: number;
+    do {
+      byte = encoded.charCodeAt(index++) - 63;
+      result |= (byte & 0x1f) << shift;
+      shift += 5;
+    } while (byte >= 0x20);
+    lat += result & 1 ? ~(result >> 1) : result >> 1;
+
+    shift = 0;
+    result = 0;
+    do {
+      byte = encoded.charCodeAt(index++) - 63;
+      result |= (byte & 0x1f) << shift;
+      shift += 5;
+    } while (byte >= 0x20);
+    lng += result & 1 ? ~(result >> 1) : result >> 1;
+
+    coords.push([lng / 1e6, lat / 1e6]);
+  }
+
+  return coords;
+}
 
 @Injectable()
 export class ValhallaAdapter {
@@ -42,24 +79,37 @@ export class ValhallaAdapter {
       lat: wp.latitude,
     }));
 
+    const isOffRoad = request.mode === 'off_road';
+
+    const costing = isOffRoad ? VALHALLA_OFFROAD_COSTING : VALHALLA_MOTO_COSTING;
+    const costingOptions = isOffRoad
+      ? {
+          bicycle: {
+            bicycle_type: OFFROAD_BICYCLE_TYPE,
+            use_roads: OFFROAD_USE_ROADS,
+            use_hills: OFFROAD_USE_HILLS,
+            use_ferry: OFFROAD_USE_FERRY,
+          },
+        }
+      : {
+          motorcycle: {
+            use_highways: MOTO_USE_HIGHWAYS,
+            use_tolls: MOTO_USE_TOLLS,
+            use_trails: MOTO_USE_TRAILS,
+          },
+        };
+
     const payload = {
       locations,
-      costing: VALHALLA_MOTO_COSTING,
-      costing_options: {
-        motorcycle: {
-          use_highways: MOTO_USE_HIGHWAYS,
-          use_tolls: MOTO_USE_TOLLS,
-          use_trails: MOTO_USE_TRAILS,
-        },
-      },
+      costing,
+      costing_options: costingOptions,
       directions_options: {
         units: 'km',
       },
-      shape_format: 'geojson',
     };
 
     this.logger.debug(
-      `Routing ${locations.length} waypoints via Valhalla (costing=${VALHALLA_MOTO_COSTING})`,
+      `Routing ${locations.length} waypoints via Valhalla (costing=${costing}, mode=${request.mode})`,
     );
 
     let response: ValhallaRouteResponse;
@@ -98,19 +148,13 @@ export class ValhallaAdapter {
 
     for (let i = 0; i < response.trip.legs.length; i++) {
       const leg = response.trip.legs[i]!;
-      // Valhalla with shape_format=geojson returns shape as a GeoJSON LineString
-      const shape = leg.shape as unknown as ValhallaGeoJsonShape;
+      const decoded = decodePolyline6(leg.shape);
 
-      for (let j = 0; j < shape.coordinates.length; j++) {
+      for (let j = 0; j < decoded.length; j++) {
         // Skip the first point of subsequent legs to avoid duplicates at junctions
         if (i > 0 && j === 0) continue;
-
-        const coord = shape.coordinates[j]!;
-        const lon = coord[0];
-        const lat = coord[1];
-        // Elevation may or may not be present from Valhalla
-        const ele = coord.length > 2 ? coord[2] : 0;
-        allCoordinates.push([lon, lat, ele]);
+        const [lon, lat] = decoded[j]!;
+        allCoordinates.push([lon, lat, 0]);
       }
     }
 

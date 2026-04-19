@@ -26,6 +26,7 @@ import { CreateTripDto } from './dto/create-trip.dto';
 import { UpdateTripDto } from './dto/update-trip.dto';
 import { AddWaypointDto } from './dto/add-waypoint.dto';
 import { ReorderWaypointsDto } from './dto/reorder-waypoints.dto';
+import { serializeWaypoint, serializeWaypoints } from './trips.mapper';
 
 @ApiTags('Trips')
 @ApiBearerAuth()
@@ -90,6 +91,19 @@ export class TripsController {
     await this.tripsService.remove(id, user.externalId);
   }
 
+  @Delete(':id/waypoints')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Remove all waypoints from a trip' })
+  @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
+  @ApiResponse({ status: 204, description: 'All waypoints removed' })
+  @ApiResponse({ status: 404, description: 'Trip not found' })
+  async clearWaypoints(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() user: AuthenticatedUser,
+  ) {
+    await this.tripsService.clearWaypoints(id, user.externalId);
+  }
+
   @Post(':id/waypoints')
   @ApiOperation({ summary: 'Add a waypoint to a trip' })
   @ApiParam({ name: 'id', type: 'string', format: 'uuid' })
@@ -100,7 +114,8 @@ export class TripsController {
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: AddWaypointDto,
   ) {
-    return this.tripsService.addWaypoint(id, user.externalId, dto);
+    const entity = await this.tripsService.addWaypoint(id, user.externalId, dto);
+    return serializeWaypoint(entity);
   }
 
   @Delete(':id/waypoints/:waypointId')
@@ -129,7 +144,8 @@ export class TripsController {
     @CurrentUser() user: AuthenticatedUser,
     @Body() dto: ReorderWaypointsDto,
   ) {
-    return this.tripsService.reorderWaypoints(id, user.externalId, dto);
+    const entities = await this.tripsService.reorderWaypoints(id, user.externalId, dto);
+    return serializeWaypoints(entities);
   }
 
   @Post(':id/compute-route')

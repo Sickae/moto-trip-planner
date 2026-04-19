@@ -110,6 +110,32 @@ A Trip holds waypoints and preferences. A Route is the computed geometry + metad
 
 ---
 
+## Documentation Workflow
+
+Documentation is a first-class deliverable. Keep docs in sync with every meaningful code change.
+
+### What to document and when
+
+| Change | Doc to update |
+|---|---|
+| New API endpoint | `docs/technical/03-api-reference.md` |
+| New/changed DB table or column | `docs/technical/04-database-schema.md` |
+| New NestJS module or service | `docs/technical/06-module-reference.md` |
+| New frontend component or hook | `docs/technical/07-frontend-architecture.md` and/or `docs/ux/03-components.md` |
+| New shared type or utility | `docs/technical/08-shared-packages.md` |
+| New user-facing feature or flow | `docs/ux/01-user-flows.md` |
+| Architecture or infrastructure change | `docs/technical/02-architecture.md` |
+| Phase feature completed or added | `docs/phase-1-status.md` (or relevant phase doc) |
+
+### Rules
+- Every `/new-feature` invocation must include doc updates for the relevant sections above.
+- Every `/db-migrate` invocation must update `docs/technical/04-database-schema.md`.
+- New API endpoints are always added to `docs/technical/03-api-reference.md` with full request/response schema.
+- If a component is added or significantly changed, update `docs/ux/03-components.md`.
+- The `docs/README.md` index must stay current — add new doc files there.
+
+---
+
 ## Custom Commands
 
 | Command | Purpose |

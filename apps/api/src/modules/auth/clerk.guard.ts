@@ -35,9 +35,10 @@ export class ClerkGuard implements CanActivate {
     if (this.isDevelopment) {
       const devUserId = request.headers['x-user-id'];
       if (typeof devUserId === 'string' && devUserId.length > 0) {
+        const devEmail = request.headers['x-user-email'];
         request.user = {
           externalId: devUserId,
-          email: request.headers['x-user-email'] as string | undefined,
+          ...(typeof devEmail === 'string' && { email: devEmail }),
         };
         return true;
       }
@@ -55,9 +56,10 @@ export class ClerkGuard implements CanActivate {
       throw new UnauthorizedException('Invalid JWT: missing sub claim');
     }
 
+    const email = typeof payload['email'] === 'string' ? payload['email'] : undefined;
     request.user = {
       externalId: payload['sub'],
-      email: typeof payload['email'] === 'string' ? payload['email'] : undefined,
+      ...(email !== undefined && { email }),
     };
 
     return true;

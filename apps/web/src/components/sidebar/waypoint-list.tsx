@@ -21,8 +21,9 @@ import { CSS } from '@dnd-kit/utilities';
 import { useWaypointStore } from '@/store/waypoint.store';
 import { useRouteStore } from '@/store/route.store';
 import { useTripStore } from '@/store/trip.store';
-import { computeRoute } from '@/lib/trips.api';
+import { computeRoute, createTrip, addWaypoint as addWaypointApi, clearWaypoints } from '@/lib/trips.api';
 import { Spinner } from '@/components/ui/spinner';
+import { RoutingMode } from '@moto/types';
 import type { Waypoint } from '@moto/types';
 
 function WaypointItem({
@@ -88,10 +89,10 @@ function WaypointItem({
 }
 
 export function WaypointList() {
-  const { waypoints, removeWaypoint, reorderWaypoints } = useWaypointStore();
+  const { waypoints, removeWaypoint, reorderWaypoints, setWaypoints } = useWaypointStore();
   const { setRoute, setComputing, setError, isComputing, error } =
     useRouteStore();
-  const { currentTrip } = useTripStore();
+  const { currentTrip, setCurrentTrip } = useTripStore();
   const { getToken } = useAuth();
 
   const sensors = useSensors(
@@ -112,13 +113,36 @@ export function WaypointList() {
   };
 
   const handleComputeRoute = async () => {
-    if (!currentTrip) return;
     const token = await getToken();
     if (!token) return;
     setComputing(true);
     setError(null);
     try {
-      const route = await computeRoute(token, currentTrip.id);
+      let trip = currentTrip;
+
+      if (!trip) {
+        trip = await createTrip(token, {
+          title: 'New Trip',
+          routingMode: RoutingMode.ON_ROAD,
+        });
+        setCurrentTrip(trip);
+      } else {
+        await clearWaypoints(token, trip.id);
+      }
+
+      // Persist all current local waypoints to the backend in order
+      const persistedWaypoints: Waypoint[] = [];
+      for (const wp of waypoints) {
+        const saved = await addWaypointApi(token, trip.id, {
+          longitude: wp.location.coordinates[0],
+          latitude: wp.location.coordinates[1],
+          label: wp.label,
+        });
+        persistedWaypoints.push(saved);
+      }
+      setWaypoints(persistedWaypoints);
+
+      const route = await computeRoute(token, trip.id);
       setRoute(route);
     } catch (err) {
       setError(

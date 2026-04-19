@@ -60,7 +60,7 @@ export function parseGpx(xml: string): GpxParseResult {
     }
   }
 
-  return { name, coordinates };
+  return { ...(name !== undefined && { name }), coordinates };
 }
 
 /**

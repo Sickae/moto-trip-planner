@@ -106,6 +106,16 @@ export class TripsService {
   }
 
   /**
+   * Remove all waypoints from a trip.
+   */
+  async clearWaypoints(tripId: string, externalId: string): Promise<void> {
+    const trip = await this.findOne(tripId, externalId);
+    if (trip.waypoints && trip.waypoints.length > 0) {
+      await this.waypointRepo.remove(trip.waypoints);
+    }
+  }
+
+  /**
    * Add a waypoint to a trip at the end of the sequence.
    */
   async addWaypoint(
@@ -235,7 +245,7 @@ export class TripsService {
       tripId: trip.id,
       routingMode: trip.routingMode,
       distanceMeters: routeResult.distanceMeters,
-      estimatedDurationSeconds: routeResult.estimatedDurationSeconds,
+      estimatedDurationSeconds: Math.round(routeResult.estimatedDurationSeconds),
       geometry: routeResult.geometry,
       bbox: routeResult.bbox,
       elevationProfile,
